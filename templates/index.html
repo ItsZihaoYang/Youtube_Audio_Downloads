@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YouTube 最高音质音频自动下载器</title>
+    <style>
+      :root {
+        --bg: #0b1120;
+        --panel: #111827;
+        --panel-2: #1f2937;
+        --border: #2b3547;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --accent: #38bdf8;
+        --accent-hover: #0ea5e9;
+        --success: #34d399;
+        --warn: #fbbf24;
+        --danger: #f87171;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Microsoft YaHei", sans-serif;
+        background: radial-gradient(circle at top, #172554 0%, var(--bg) 52%);
+        color: var(--text);
+        line-height: 1.5;
+      }
+
+      .container {
+        max-width: 840px;
+        margin: 0 auto;
+        padding: 36px 20px 48px;
+      }
+
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+      }
+
+      h1 {
+        margin: 0 0 6px;
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .subtitle {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.94rem;
+      }
+
+      .status-pills {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .pill {
+        font-size: 0.78rem;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        color: #bae6fd;
+      }
+
+      .pill.ok {
+        background: rgba(52, 211, 153, 0.12);
+        border-color: rgba(52, 211, 153, 0.28);
+        color: #a7f3d0;
+      }
+
+      .pill.miss {
+        background: rgba(248, 113, 113, 0.12);
+        border-color: rgba(248, 113, 113, 0.28);
+        color: #fecaca;
+      }
+
+      .card {
+        background: rgba(17, 24, 39, 0.9);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px;
+        margin-bottom: 18px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+      }
+
+      .input-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      input[type="url"],
+      input[type="text"],
+      select {
+        background: var(--panel-2);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-size: 0.95rem;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      input[type="url"]:focus,
+      input[type="text"]:focus,
+      select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+      }
+
+      #url-input {
+        flex: 1 1 320px;
+      }
+
+      #format-select {
+        flex: 0 1 250px;
+      }
+
+      button {
+        border: none;
+        border-radius: 10px;
+        padding: 11px 18px;
+        font-size: 0.92rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, opacity 0.15s ease;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: #082f49;
+      }
+
+      .btn-primary:hover {
+        background: var(--accent-hover);
+      }
+
+      .btn-secondary {
+        background: var(--panel-2);
+        color: var(--text);
+        border: 1px solid var(--border);
+        padding: 8px 13px;
+        font-size: 0.85rem;
+      }
+
+      .btn-secondary:hover {
+        border-color: var(--accent);
+      }
+
+      .btn-danger {
+        background: rgba(248, 113, 113, 0.14);
+        color: #fecaca;
+        border: 1px solid rgba(248, 113, 113, 0.3);
+        padding: 6px 10px;
+        font-size: 0.8rem;
+      }
+
+      .btn-danger:hover {
+        background: rgba(248, 113, 113, 0.24);
+      }
+
+      .hint-bar {
+        margin-top: 10px;
+        font-size: 0.84rem;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      details.advanced {
+        margin-top: 14px;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+      }
+
+      details.advanced summary {
+        cursor: pointer;
+        color: #cbd5e1;
+        font-size: 0.88rem;
+        user-select: none;
+      }
+
+      .adv-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+      }
+
+      .field label {
+        display: block;
+        font-size: 0.82rem;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      .field input,
+      .field select {
+        width: 100%;
+        padding: 9px 11px;
+        font-size: 0.88rem;
+      }
+
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 26px;
+        font-size: 0.88rem;
+        color: #e5e7eb;
+      }
+
+      .section-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+        flex-wrap: wrap;
+      }
+
+      .section-head h2 {
+        margin: 0;
+        font-size: 1.05rem;
+      }
+
+      .task-item,
+      .file-item {
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+      }
+
+      .task-item:last-child,
+      .file-item:last-child {
+        margin-bottom: 0;
+      }
+
+      .task-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+
+      .task-title {
+        font-weight: 600;
+        font-size: 0.94rem;
+        word-break: break-word;
+      }
+
+      .badge {
+        font-size: 0.75rem;
+        padding: 2px 8px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      .badge-queued {
+        background: rgba(156, 163, 175, 0.2);
+        color: #e5e7eb;
+      }
+
+      .badge-downloading {
+        background: rgba(56, 189, 248, 0.2);
+        color: #7dd3fc;
+      }
+
+      .badge-processing {
+        background: rgba(251, 191, 36, 0.2);
+        color: #fde68a;
+      }
+
+      .badge-finished {
+        background: rgba(52, 211, 153, 0.2);
+        color: #6ee7b7;
+      }
+
+      .badge-error {
+        background: rgba(248, 113, 113, 0.2);
+        color: #fca5a5;
+      }
+
+      .progress-track {
+        height: 8px;
+        border-radius: 999px;
+        background: #0f172a;
+        overflow: hidden;
+        margin-bottom: 6px;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent), var(--success));
+        transition: width 0.25s ease;
+      }
+
+      .task-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 0.8rem;
+        color: var(--muted);
+        flex-wrap: wrap;
+      }
+
+      .task-error {
+        margin-top: 6px;
+        font-size: 0.82rem;
+        color: #fca5a5;
+        word-break: break-word;
+      }
+
+      .file-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .file-info {
+        min-width: 220px;
+        flex: 1;
+      }
+
+      .file-name {
+        font-weight: 600;
+        font-size: 0.92rem;
+        word-break: break-all;
+      }
+
+      .file-meta {
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .file-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .file-actions a {
+        text-decoration: none;
+      }
+
+      .empty {
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.9rem;
+        padding: 18px 8px;
+      }
+
+      #toast {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        background: #0f172a;
+        color: var(--text);
+        border: 1px solid var(--accent);
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-size: 0.88rem;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(10px);
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+
+      #toast.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      footer {
+        text-align: center;
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-top: 20px;
+      }
+
+      footer a {
+        color: #93c5fd;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <div>
+          <h1>YouTube 最高音质音频自动下载</h1>
+          <p class="subtitle">
+            复制任意 YouTube 链接后直接 <strong>Ctrl+V 粘贴</strong> 到输入框，无需点击按钮即自动开始提取最高质量音频。
+          </p>
+        </div>
+        <div class="status-pills">
+          <span class="pill">yt-dlp {{ ytdlp_version }}</span>
+          <span class="pill {{ 'ok' if tools_status.deno else 'miss' }}">
+            Deno {{ '就绪' if tools_status.deno else '缺失' }}
+          </span>
+          <span class="pill {{ 'ok' if tools_status.ffmpeg else 'miss' }}">
+            FFmpeg {{ '就绪' if tools_status.ffmpeg else '缺失' }}
+          </span>
+        </div>
+      </div>
+
+      <section class="card">
+        <form id="download-form">
+          <div class="input-row">
+            <input
+              id="url-input"
+              name="url"
+              type="url"
+              placeholder="在此粘贴 YouTube 链接（粘贴后立即自动开始下载）"
+              autocomplete="off"
+              autofocus
+            />
+            <select id="format-select" name="format" aria-label="音频格式">
+              <option value="best_native">原生最高音质（零损耗 Opus/M4A）</option>
+              <option value="mp3">MP3 320kbps（兼容首选 + 封面）</option>
+              <option value="m4a">M4A / AAC（高音质 + 封面）</option>
+              <option value="flac">FLAC（无损封装 + 封面）</option>
+            </select>
+            <button type="submit" class="btn-primary">立即下载</button>
+          </div>
+
+          <div class="hint-bar">
+            <span>保存目录：<code>{{ download_dir }}</code></span>
+            <span>支持 watch?v= / youtu.be / shorts / music.youtube.com</span>
+          </div>
+
+          <details class="advanced">
+            <summary>高级设置（代理地址 / 浏览器 Cookies / 播放列表开关）</summary>
+            <div class="adv-grid">
+              <div class="field">
+                <label for="proxy-input">代理地址（默认留空走当前网络）</label>
+                <input
+                  id="proxy-input"
+                  type="text"
+                  placeholder="例如 http://127.0.0.1:8902"
+                />
+              </div>
+              <div class="field">
+                <label for="cookies-select">浏览器 Cookies（遇机器人/年龄限制时启用）</label>
+                <select id="cookies-select">
+                  <option value="">不使用</option>
+                  <option value="chrome">Chrome</option>
+                  <option value="edge">Microsoft Edge</option>
+                  <option value="firefox">Firefox</option>
+                </select>
+              </div>
+              <div class="checkbox-row">
+                <input id="playlist-checkbox" type="checkbox" />
+                <label for="playlist-checkbox">下载整个播放列表（默认仅下载单个视频）</label>
+              </div>
+            </div>
+          </details>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>下载队列与实时进度</h2>
+          <span style="font-size: 0.82rem; color: var(--muted)">自动刷新中</span>
+        </div>
+        <div id="tasks-list">
+          <div class="empty">暂无任务，粘贴 YouTube 链接即可开始</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>已下载音频文件</h2>
+          <div style="display: flex; gap: 8px">
+            <button type="button" id="open-dir-btn" class="btn-secondary">
+              打开本地文件夹
+            </button>
+            <button type="button" id="refresh-files-btn" class="btn-secondary">
+              刷新列表
+            </button>
+          </div>
+        </div>
+        <div id="files-list">
+          <div class="empty">暂无已下载文件</div>
+        </div>
+      </section>
+
+      <footer>
+        基于开源项目
+        <a href="https://github.com/manbearwiz/youtube-dl-server" target="_blank" rel="noreferrer"
+          >manbearwiz/youtube-dl-server</a
+        >
+        (MIT) 迁移改造 · 运行于本地 Python 3.12 + uv
+      </footer>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      const YOUTUBE_URL_RE =
+        /^https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\b|shorts\/|playlist\b|live\/|embed\/)|youtu\.be\/)/i;
+
+      const formEl = document.getElementById("download-form");
+      const urlInput = document.getElementById("url-input");
+      const formatSelect = document.getElementById("format-select");
+      const proxyInput = document.getElementById("proxy-input");
+      const cookiesSelect = document.getElementById("cookies-select");
+      const playlistCheckbox = document.getElementById("playlist-checkbox");
+      const tasksListEl = document.getElementById("tasks-list");
+      const filesListEl = document.getElementById("files-list");
+      const openDirBtn = document.getElementById("open-dir-btn");
+      const refreshFilesBtn = document.getElementById("refresh-files-btn");
+      const toastEl = document.getElementById("toast");
+
+      let pollTimer = null;
+      let lastFinishedIds = new Set();
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        setTimeout(() => toastEl.classList.remove("show"), 2600);
+      }
+
+      function loadPrefs() {
+        const savedFormat = localStorage.getItem("yt_audio_format");
+        if (savedFormat) formatSelect.value = savedFormat;
+        const savedProxy = localStorage.getItem("yt_audio_proxy");
+        if (savedProxy !== null) proxyInput.value = savedProxy;
+        const savedCookies = localStorage.getItem("yt_audio_cookies");
+        if (savedCookies !== null) cookiesSelect.value = savedCookies;
+      }
+
+      formatSelect.addEventListener("change", () => {
+        localStorage.setItem("yt_audio_format", formatSelect.value);
+      });
+      proxyInput.addEventListener("input", () => {
+        localStorage.setItem("yt_audio_proxy", proxyInput.value.trim());
+      });
+      cookiesSelect.addEventListener("change", () => {
+        localStorage.setItem("yt_audio_cookies", cookiesSelect.value);
+      });
+
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text ?? "";
+        return div.innerHTML;
+      }
+
+      function statusLabel(status) {
+        const map = {
+          queued: "排队中",
+          downloading: "下载中",
+          processing: "封装/转码中",
+          finished: "已完成",
+          error: "失败",
+        };
+        return map[status] || status;
+      }
+
+      async function submitDownload(rawUrl) {
+        const url = (rawUrl || "").trim();
+        if (!url) return;
+
+        try {
+          const resp = await fetch("/api/download", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              url,
+              format: formatSelect.value,
+              proxy: proxyInput.value.trim(),
+              cookies_browser: cookiesSelect.value,
+              allow_playlist: playlistCheckbox.checked,
+            }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            showToast(data.error || "提交失败");
+            return;
+          }
+          urlInput.value = "";
+          showToast(data.deduplicated ? "该链接已在队列中" : "已自动开始下载最高音质音频");
+          await refreshTasks();
+          startPolling();
+        } catch (err) {
+          showToast("无法连接本地服务，请确认服务仍在运行");
+        }
+      }
+
+      urlInput.addEventListener("paste", (event) => {
+        const pasted = (event.clipboardData || window.clipboardData)
+          ?.getData("text")
+          ?.trim();
+        if (pasted && YOUTUBE_URL_RE.test(pasted)) {
+          event.preventDefault();
+          submitDownload(pasted);
+        }
+      });
+
+      formEl.addEventListener("submit", (event) => {
+        event.preventDefault();
+        submitDownload(urlInput.value);
+      });
+
+      function renderTasks(tasks) {
+        if (!tasks.length) {
+          tasksListEl.innerHTML =
+            '<div class="empty">暂无任务，粘贴 YouTube 链接即可开始</div>';
+          return false;
+        }
+
+        let hasActive = false;
+        let newlyFinished = false;
+
+        tasksListEl.innerHTML = tasks
+          .map((t) => {
+            if (["queued", "downloading", "processing"].includes(t.status)) {
+              hasActive = true;
+            }
+            if (t.status === "finished" && !lastFinishedIds.has(t.task_id)) {
+              lastFinishedIds.add(t.task_id);
+              newlyFinished = true;
+            }
+            const pct = Number(t.percent || 0).toFixed(1);
+            const metaLeft = [
+              `格式: ${escapeHtml(t.format)}`,
+              t.speed ? `速度: ${escapeHtml(t.speed)}` : "",
+              t.eta ? `剩余: ${escapeHtml(t.eta)}` : "",
+            ]
+              .filter(Boolean)
+              .join(" · ");
+
+            const fileLink =
+              t.status === "finished" && t.filename
+                ? `<a href="/files/${encodeURIComponent(t.filename)}" style="color:#7dd3fc">下载 ${escapeHtml(t.filename)}</a>`
+                : `${pct}%`;
+
+            const errBlock = t.error
+              ? `<div class="task-error">${escapeHtml(t.error)}</div>`
+              : "";
+
+            return `
+              <div class="task-item">
+                <div class="task-top">
+                  <div class="task-title">${escapeHtml(t.title || t.url)}</div>
+                  <span class="badge badge-${escapeHtml(t.status)}">${statusLabel(t.status)}</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" style="width:${Math.min(100, Math.max(0, Number(t.percent || 0)))}%"></div>
+                </div>
+                <div class="task-meta">
+                  <span>${metaLeft}</span>
+                  <span>${fileLink}</span>
+                </div>
+                ${errBlock}
+              </div>
+            `;
+          })
+          .join("");
+
+        if (newlyFinished) {
+          refreshFiles();
+        }
+        return hasActive;
+      }
+
+      async function refreshTasks() {
+        try {
+          const resp = await fetch("/api/tasks");
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const hasActive = renderTasks(data.tasks || []);
+          if (!hasActive && pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+          }
+        } catch (err) {
+          /* ignore transient polling error */
+        }
+      }
+
+      function startPolling() {
+        if (pollTimer) return;
+        pollTimer = setInterval(refreshTasks, 800);
+      }
+
+      async function refreshFiles() {
+        try {
+          const resp = await fetch("/api/files");
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const files = data.files || [];
+          if (!files.length) {
+            filesListEl.innerHTML = '<div class="empty">暂无已下载文件</div>';
+            return;
+          }
+          filesListEl.innerHTML = files
+            .map(
+              (f) => `
+                <div class="file-item">
+                  <div class="file-info">
+                    <div class="file-name">${escapeHtml(f.name)}</div>
+                    <div class="file-meta">${escapeHtml(f.ext)} · ${escapeHtml(f.size_human)}</div>
+                  </div>
+                  <div class="file-actions">
+                    <a class="btn-secondary" href="${escapeHtml(f.download_url)}">下载到本地</a>
+                    <button type="button" class="btn-danger" data-delete="${escapeHtml(f.name)}">删除</button>
+                  </div>
+                </div>
+              `
+            )
+            .join("");
+        } catch (err) {
+          /* ignore */
+        }
+      }
+
+      filesListEl.addEventListener("click", async (event) => {
+        const btn = event.target.closest("button[data-delete]");
+        if (!btn) return;
+        const name = btn.getAttribute("data-delete");
+        if (!name) return;
+        const resp = await fetch(`/api/files/${encodeURIComponent(name)}`, {
+          method: "DELETE",
+        });
+        if (resp.ok) {
+          showToast(`已删除 ${name}`);
+          refreshFiles();
+        }
+      });
+
+      openDirBtn.addEventListener("click", async () => {
+        const resp = await fetch("/api/open-downloads", { method: "POST" });
+        if (resp.ok) {
+          showToast("已在资源管理器中打开 downloads 目录");
+        }
+      });
+
+      refreshFilesBtn.addEventListener("click", refreshFiles);
+
+      loadPrefs();
+      refreshTasks().then(() => {
+        startPolling();
+      });
+      refreshFiles();
+    </script>
+  </body>
+</html>
